@@ -100,6 +100,7 @@
                 </executions>
             </plugin>
         </plugins>
+        <finalName>AWS_SpringBootApplication</finalName>
     </build>
 
 </project>
