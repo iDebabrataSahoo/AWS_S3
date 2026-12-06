@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/")
 public class AwsSpringBootApplication {
     public static void main(String[] args) {
+        System.out.println("Running..............>>>>>>>>>>>>>>>>>>>>>");
         SpringApplication.run(AwsSpringBootApplication.class, args);
     }
 
