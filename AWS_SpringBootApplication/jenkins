@@ -1,0 +1,58 @@
+pipeline {
+    agent any
+    environment {
+        AWS_DEFAULT_REGION = 'us-east-1'    // Provide Region
+        AWS_ACCOUNT_ID = '637423470040'     // Provide AWS Account id
+        ECR_REPOSITORY = 'flaskapp'
+        IMAGE_TAG = "${BUILD_NUMBER}"
+        ECR_URI = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"// Provide Repo Name
+    }
+    tools {
+        maven 'maven3'
+    }
+    stages {
+        stage('Build Maven') {
+            steps {
+                bat 'mvn -version'
+                checkout scmGit(branches: [[name: '*/main']], extensions: [], userRemoteConfigs: [[url: 'https://github.com/iDebabrataSahoo/AWS_S3']])
+                dir('AWS_SpringBootApplication') {
+                    bat 'mvn clean install'
+                }
+            }
+        }
+
+        stage('Login to ECR') {
+            steps {
+                withCredentials([[$class       : 'AmazonWebServicesCredentialsBinding',
+                                  credentialsId: 'aws-crediential-id']]) {
+                    bat """
+                    aws ecr get-login-password --region ${AWS_DEFAULT_REGION} | \
+                    docker login --username AWS --password-stdin ${ECR_URI}
+                    """
+                }
+            }
+        }
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    dir('AWS_SpringBootApplication') {
+                        // bat 'docker build -t sanku/awsspringbootapplication .'
+                        bat "docker build -t ${ECR_REPOSITORY}:${IMAGE_TAG} ."
+                    }
+                }
+            }
+        }
+
+        stage('Tag & Push to ECR') {
+            steps {
+                bat """
+                docker tag ${ECR_REPOSITORY}:${IMAGE_TAG} ${ECR_URI}/${ECR_REPOSITORY}:${IMAGE_TAG}
+                docker tag ${ECR_REPOSITORY}:${IMAGE_TAG} ${ECR_URI}/${ECR_REPOSITORY}:latest
+                docker push ${ECR_URI}/${ECR_REPOSITORY}:${IMAGE_TAG}
+                docker push ${ECR_URI}/${ECR_REPOSITORY}:latest
+                """
+            }
+        }
+    }
+}
+
